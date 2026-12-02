@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Возвраты Ozon — приёмка</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #f4f6f8; color: #222;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a73e8; color: #fff;
+      padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,.08);
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+    header .hint { font-size: 12px; opacity: .9; }
+
+    .panel {
+      background: #fff;
+      margin: 16px;
+      padding: 18px 20px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,.06);
+      border-top: 5px solid #cfd6dd;
+    }
+    .panel + .panel { margin-top: 24px; }
+
+    .panel-title {
+      font-size: 15px; font-weight: 800;
+      letter-spacing: 1.2px; text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .panel-row { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+
+    .panel-input {
+      flex: 1 1 320px;
+      font-size: 28px;
+      padding: 14px 18px;
+      border: 3px solid #cfd6dd;
+      border-radius: 10px;
+      outline: none;
+      letter-spacing: 2px;
+      font-weight: 600;
+      color: #1a1a1a;
+      background: #fff;
+      transition: box-shadow .15s, border-color .15s;
+      min-height: 62px;
+    }
+    .panel-input::placeholder {
+      color: #b0b8c1; letter-spacing: 0; font-weight: 400; font-size: 18px;
+    }
+    .panel-btn {
+      padding: 0 26px; font-size: 16px; font-weight: 700;
+      color: #fff; border: none; border-radius: 10px; cursor: pointer;
+      min-height: 62px; min-width: 130px;
+      transition: transform .05s, filter .15s;
+    }
+    .panel-btn:hover  { filter: brightness(1.08); }
+    .panel-btn:active { transform: scale(.98); }
+    .panel-btn:disabled { opacity: .5; cursor: default; }
+
+    .panel-status {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 17px; font-weight: 700; text-align: center;
+      background: #eef1f4; color: #5f6368;
+      min-height: 50px;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 4px;
+      transition: background .2s;
+    }
+    .panel-status .row-num { font-size: 22px; }
+    .panel-status .article {
+      font-size: 16px; font-weight: 600;
+      color: #1a1a1a;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255,255,255,.65);
+      letter-spacing: 0.3px;
+    }
+    .panel-status .article-empty {
+      color: #888; font-weight: 400; font-style: italic;
+    }
+    .panel-status .barcode {
+      font-size: 13px; font-weight: 500; opacity: .8;
+      letter-spacing: 1px; word-break: break-all;
+    }
+
+    /* 1. ПРИХОД ВОЗВРАТА — синий */
+    .panel-return          { border-top-color: #1a73e8; }
+    .panel-return .panel-title   { color: #1a73e8; }
+    .panel-return .panel-input   { border-color: #1a73e8; }
+    .panel-return .panel-input:focus { box-shadow: 0 0 0 5px rgba(26,115,232,.2); }
+    .panel-return .panel-btn     { background: #1a73e8; }
+    .panel-return .panel-status.found    { background: #d4edda; color: #155724; }
+    .panel-return .panel-status.notfound { background: #f8d7da; color: #721c24; }
+
+    /* 2. ТОВАР НЕ СООТВЕТСТВУЕТ — оранжевый */
+    .panel-resale          { border-top-color: #f39c12; background: #fff6e5; }
+    .panel-resale .panel-title   { color: #b35300; }
+    .panel-resale .panel-input   { border-color: #f39c12; background: #fff; }
+    .panel-resale .panel-input:focus { box-shadow: 0 0 0 5px rgba(243,156,18,.22); }
+    .panel-resale .panel-btn     { background: #f39c12; }
+    .panel-resale .panel-status.found    { background: #ffe5b4; color: #7a3e00; }
+    .panel-resale .panel-status.notfound { background: #f8d7da; color: #721c24; }
+
+    /* 3. УТИЛЬ — красный */
+    .panel-util            { border-top-color: #d9534f; background: #fdf4f4; }
+    .panel-util .panel-title     { color: #8b1e1e; }
+    .panel-util .panel-input     { border-color: #d9534f; background: #fff; }
+    .panel-util .panel-input:focus { box-shadow: 0 0 0 5px rgba(217,83,79,.2); }
+    .panel-util .panel-btn       { background: #d9534f; }
+    .panel-util .panel-status.found    { background: #f8d7da; color: #721c24; }
+    .panel-util .panel-status.notfound { background: #f8d7da; color: #721c24; }
+
+    /* 4. БГ — фиолетовый */
+    .panel-bg              { border-top-color: #8b5fbf; background: #f8f4fc; }
+    .panel-bg .panel-title       { color: #4d1b8b; }
+    .panel-bg .panel-input       { border-color: #8b5fbf; background: #fff; }
+    .panel-bg .panel-input:focus { box-shadow: 0 0 0 5px rgba(139,95,191,.2); }
+    .panel-bg .panel-btn         { background: #8b5fbf; }
+    .panel-bg .panel-status.found    { background: #e5d4f4; color: #3d1568; }
+    .panel-bg .panel-status.notfound { background: #f8d7da; color: #721c24; }
+
+    /* История */
+    .history-wrap { padding: 0 20px 24px; }
+    .history-title {
+      font-size: 12px; font-weight: 600; color: #888;
+      text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px;
+    }
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: #fff; border-radius: 8px;
+      margin-bottom: 6px; font-size: 13px; border-left: 4px solid #ccc;
+    }
+    .history-item.found    { border-left-color: #22a06b; }
+    .history-item.notfound { border-left-color: #d9534f; }
+    .history-item .code { font-family: 'Courier New', monospace; font-weight: 600; color: #333; }
+    .history-item .info { color: #666; font-size: 12px; }
+
+    @media (max-width: 600px) {
+      header { padding: 10px 14px; }
+      header h1 { font-size: 15px; }
+      header .hint { display: none; }
+      .panel { margin: 10px; padding: 14px; }
+      .panel-input { font-size: 24px; padding: 12px 14px; min-height: 56px; }
+      .panel-btn { min-height: 56px; padding: 0 18px; font-size: 15px; }
+      .panel-status { font-size: 15px; }
+      .panel-status .row-num { font-size: 20px; }
+      .panel-status .article { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📦 Возвраты Ozon</h1>
+    <span class="hint">Сканируйте в нужное окно</span>
+  </header>
+
+  <!-- 1. ПРИХОД ВОЗВРАТА -->
+  <section class="panel panel-return">
+    <div class="panel-title">📷 ПРИХОД ВОЗВРАТА</div>
+    <div class="panel-row">
+      <input type="text" id="inputReturn" class="panel-input"
+        autocomplete="off" autofocus inputmode="numeric"
+        placeholder="Отсканируйте возврат...">
+      <button id="btnReturn" class="panel-btn">Найти</button>
+    </div>
+    <div id="statusReturn" class="panel-status">Готов к сканированию</div>
+  </section>
+
+  <!-- 2. ТОВАР НЕ СООТВЕТСТВУЕТ (оранжевый) -->
+  <section class="panel panel-resale">
+    <div class="panel-title">⚠️ ТОВАР НЕ СООТВЕТСТВУЕТ</div>
+    <div class="panel-row">
+      <input type="text" id="inputResale" class="panel-input"
+        autocomplete="off" inputmode="numeric"
+        placeholder="Отсканируйте товар...">
+      <button id="btnResale" class="panel-btn">Отметить</button>
+    </div>
+    <div id="statusResale" class="panel-status">Сканируйте — товар попадёт в «Не соответствует»</div>
+  </section>
+
+  <!-- 3. УТИЛЬ (красный) -->
+  <section class="panel panel-util">
+    <div class="panel-title">🗑️ УТИЛЬ</div>
+    <div class="panel-row">
+      <input type="text" id="inputUtil" class="panel-input"
+        autocomplete="off" inputmode="numeric"
+        placeholder="Отсканируйте товар...">
+      <button id="btnUtil" class="panel-btn">Отметить</button>
+    </div>
+    <div id="statusUtil" class="panel-status">Сканируйте — товар попадёт в «Утиль»</div>
+  </section>
+
+  <!-- 4. БГ (фиолетовый) -->
+  <section class="panel panel-bg">
+    <div class="panel-title">🟣 БГ</div>
+    <div class="panel-row">
+      <input type="text" id="inputBg" class="panel-input"
+        autocomplete="off" inputmode="numeric"
+        placeholder="Отсканируйте товар...">
+      <button id="btnBg" class="panel-btn">Отметить</button>
+    </div>
+    <div id="statusBg" class="panel-status">Сканируйте — товар попадёт в «БГ»</div>
+  </section>
+
+  <!-- История -->
+  <div class="history-wrap">
+    <div class="history-title">Последние действия</div>
+    <div id="history"></div>
+  </div>
+
+  <script>
+    // ⚠️ ВСТАВЬТЕ URL WEB APP ИЗ APPS SCRIPT
+    const WEB_APP_URL = 'PASTE_WEB_APP_URL_HERE';
+
+    const historyEl = document.getElementById('history');
+
+    // Конфигурация окон
+    const WINDOWS = [
+      { id: 'Return', input: 'inputReturn', btn: 'btnReturn', status: 'statusReturn',
+        label: 'ПРИХОД', statusValue: '' },
+      { id: 'Resale', input: 'inputResale', btn: 'btnResale', status: 'statusResale',
+        label: 'Не соответствует', statusValue: 'Не соответствует' },
+      { id: 'Util', input: 'inputUtil', btn: 'btnUtil', status: 'statusUtil',
+        label: 'Утиль', statusValue: 'Утиль' },
+      { id: 'Bg', input: 'inputBg', btn: 'btnBg', status: 'statusBg',
+        label: 'БГ', statusValue: 'БГ' }
+    ];
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function setStatus(el, cls, html) {
+      el.className = 'panel-status' + (cls ? ' ' + cls : '');
+      el.innerHTML = html;
+    }
+
+    function focusInput(el) {
+      try { el.focus(); setTimeout(() => el.focus(), 50); } catch (e) {}
+    }
+
+    function addHistory(code, action, result, row, article) {
+      const div = document.createElement('div');
+      div.className = 'history-item ' + (result === 'found' ? 'found' : 'notfound');
+      const time = new Date().toLocaleTimeString();
+      const art = (result === 'found' && article) ? ' · ' + escapeHtml(article) : '';
+      div.innerHTML =
+        '<span class="code">' + escapeHtml(code) + '</span>' +
+        '<span class="info">' + time + ' · ' + escapeHtml(action) +
+          (result === 'found' ? ' · строка ' + row + art : ' · не найдено') +
+        '</span>';
+      historyEl.insertBefore(div, historyEl.firstChild);
+      while (historyEl.childNodes.length > 50) historyEl.removeChild(historyEl.lastChild);
+    }
+
+    async function submitBarcode(cfg, inputEl, btnEl, statusEl) {
+      if (btnEl.disabled) return;
+      const code = inputEl.value.trim();
+      if (!code) return;
+
+      if (WEB_APP_URL === 'PASTE_WEB_APP_URL_HERE') {
+        setStatus(statusEl, 'notfound',
+          '⚠ Не настроен WEB_APP_URL.<br><small>Вставьте URL Web App в index.html</small>');
+        return;
+      }
+
+      btnEl.disabled = true;
+      inputEl.value = '';
+      setStatus(statusEl, '', '⏳ Отправка…<div class="barcode">' + escapeHtml(code) + '</div>');
+
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({ barcode: code, status: cfg.statusValue }),
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow'
+        });
+
+        const data = await res.json();
+
+        if (!data.ok) {
+          setStatus(statusEl, 'notfound', '⚠ ' + escapeHtml(data.error || 'Ошибка'));
+          addHistory(code, cfg.label, 'notfound');
+        } else if (data.found) {
+          // ✅ АРТИКУЛ ИЗ СТОЛБЦА D
+          const articleBlock = data.article
+            ? '<div class="article">Артикул: ' + escapeHtml(data.article) + '</div>'
+            : '<div class="article article-empty">Артикул: —</div>';
+
+          const extra = data.status
+            ? '<small>статус: ' + escapeHtml(data.status) + '</small>'
+            : '';
+
+          setStatus(statusEl, 'found',
+            '✓ Найдено!' +
+            '<div class="row-num">Строка ' + data.row + '</div>' +
+            articleBlock +
+            extra +
+            '<div class="barcode">' + escapeHtml(code) + '</div>'
+          );
+          addHistory(code, cfg.label, 'found', data.row, data.article);
+        } else {
+          setStatus(statusEl, 'notfound',
+            '✗ Не найдено<div class="barcode">' + escapeHtml(code) + '</div>');
+          addHistory(code, cfg.label, 'notfound');
+        }
+      } catch (err) {
+        setStatus(statusEl, 'notfound',
+          '⚠ Сетевая ошибка<br><small>' + escapeHtml(err.message) + '</small>');
+      } finally {
+        btnEl.disabled = false;
+        focusInput(inputEl);
+      }
+    }
+
+    WINDOWS.forEach(cfg => {
+      const inputEl  = document.getElementById(cfg.input);
+      const btnEl    = document.getElementById(cfg.btn);
+      const statusEl = document.getElementById(cfg.status);
+
+      inputEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.keyCode === 13) {
+          e.preventDefault();
+          submitBarcode(cfg, inputEl, btnEl, statusEl);
+        }
+      });
+
+      btnEl.addEventListener('click', () => submitBarcode(cfg, inputEl, btnEl, statusEl));
+      statusEl.addEventListener('click', () => focusInput(inputEl));
+    });
+
+    window.addEventListener('load', () => {
+      focusInput(document.getElementById('inputReturn'));
+    });
+  </script>
+</body>
+</html>
